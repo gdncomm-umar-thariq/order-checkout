@@ -18,8 +18,6 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class OrderService {
 
-    private static final String CURRENCY = "INR";
-
     // TODO: replace with ProductClient once the Product/Merchant services are ready
     private static final String FAKE_PRODUCT_NAME = "Demo Phone";
     private static final String FAKE_MERCHANT_NAME = "Demo Store";
@@ -102,22 +100,7 @@ public class OrderService {
                 .toList();
     }
 
-    /** Copies the fields the customer may see from the entity into the response. */
     private OrderResponse toResponse(Order order) {
-        return new OrderResponse(
-                order.getOrderNumber(),
-                order.getStatus().name(),
-                order.getProductName(),
-                order.getMerchantName(),
-                order.getQuantity(),
-                order.getUnitPrice(),
-                order.getSubtotalAmount(),
-                order.getShippingAmount(),
-                order.getHandlingFeeAmount(),
-                order.getDiscountAmount(),
-                order.getTotalAmount(),
-                CURRENCY,
-                order.getCreatedAt()
-        );
+        return OrderResponse.from(order);
     }
 }
