@@ -7,6 +7,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,9 +28,11 @@ public class OrderController {
     @PostMapping
     public ResponseEntity<OrderResponse> createOrder(
             @RequestHeader("Idempotency-Key") String idempotencyKey,
-            @Valid @RequestBody CreateOrderRequest request) {
-        // userId is null for now (guest). It will come from the login token later.
-        OrderResponse response = orderService.createOrder(request, idempotencyKey, null);
+            @Valid @RequestBody CreateOrderRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        // Logged in: the token's subject is the user id. Guest: there is no token, so jwt is null.
+        String userId = jwt == null ? null : jwt.getSubject();
+        OrderResponse response = orderService.createOrder(request, idempotencyKey, userId);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
