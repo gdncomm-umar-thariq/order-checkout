@@ -11,12 +11,14 @@ import com.example.order_checkout.entity.Payment;
 import com.example.order_checkout.entity.PaymentStatus;
 import com.example.order_checkout.exception.InvalidOrderStateException;
 import com.example.order_checkout.exception.OrderNotFoundException;
+import com.example.order_checkout.outbox.OrderEvent;
 import com.example.order_checkout.repository.OrderRepository;
 import com.example.order_checkout.repository.OutboxEventRepository;
 import com.example.order_checkout.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Pays for an order:
@@ -33,6 +35,7 @@ public class CheckoutService {
     private final OutboxEventRepository outboxEventRepository;
     private final DummyPaymentGateway paymentGateway;
     private final FakeStockClient stockClient;
+    private final ObjectMapper objectMapper; // turns objects into JSON
 
     @Transactional
     public OrderResponse payOrder(String orderNumber, boolean simulateFailure) {
@@ -94,19 +97,7 @@ public class CheckoutService {
         OutboxEvent event = new OutboxEvent();
         event.setOrderId(order.getId());
         event.setEventType(eventType);
-        event.setPayload("{"
-                + "\"orderNumber\":\"" + escape(order.getOrderNumber()) + "\","
-                + "\"customerEmail\":\"" + escape(order.getCustomerEmail()) + "\","
-                + "\"customerName\":\"" + escape(order.getCustomerName()) + "\","
-                + "\"productName\":\"" + escape(order.getProductName()) + "\","
-                + "\"quantity\":" + order.getQuantity() + ","
-                + "\"total\":\"" + order.getTotalAmount().toPlainString() + "\""
-                + "}");
+        event.setPayload(objectMapper.writeValueAsString(OrderEvent.from(order)));
         outboxEventRepository.save(event);
-    }
-
-    /** Makes a text value safe to put inside JSON quotes. */
-    private static String escape(String value) {
-        return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 }
